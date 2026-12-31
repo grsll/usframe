@@ -48,11 +48,11 @@ export const TogetherPage: React.FC = () => {
   }, [refreshAll, couple?.id]);
 
   const tabs = [
-    { id: 'prompt', label: 'Daily Prompt', icon: MessageCircle },
-    { id: 'notes', label: 'Love Letters', icon: Mail },
-    { id: 'mood', label: 'Mood & Presence', icon: Smile },
-    { id: 'bucket', label: 'Bucket List', icon: Compass },
-    { id: 'countdowns', label: 'Countdowns', icon: Clock },
+    { id: 'prompt', label: 'Tanya Berdua', icon: MessageCircle },
+    { id: 'notes', label: 'Surat Cinta', icon: Mail },
+    { id: 'mood', label: 'Mood & Rindu', icon: Smile },
+    { id: 'bucket', label: 'Daftar Impian', icon: Compass },
+    { id: 'countdowns', label: 'Hitung Mundur', icon: Clock },
   ];
 
   return (

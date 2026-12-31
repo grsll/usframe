@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, RefreshCw, FlipHorizontal, Sparkles, AlertCircle, Play } from 'lucide-react';
+import { Camera, RefreshCw, FlipHorizontal, Sparkles, AlertCircle, Play, Upload, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { USFramePhoto } from '../../types';
-import { playShutterSound } from '../../lib/utils';
+import { playShutterSound, compressImage, generateUuid } from '../../lib/utils';
 
 interface USFrameCameraProps {
   onCompleteSession: (photos: USFramePhoto[]) => void;
@@ -33,7 +33,7 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
       }
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera API is not supported in this browser.');
+        throw new Error('Kamera tidak didukung di browser ini.');
       }
 
       const newStream = await navigator.mediaDevices.getUserMedia({
@@ -53,8 +53,8 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
       console.warn('Camera stream error:', err);
       setCameraError(
         err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
-          ? 'Camera permission was denied. You can enable permissions or use sample snapshots.'
-          : 'Camera is busy or unavailable. You can take automated snapshots or upload files.'
+          ? 'Izin akses kamera ditolak. Kamu bisa mengizinkan akses kamera atau langsung unggah foto dari galeri.'
+          : 'Kamera tidak dapat diakses atau sedang digunakan. Kamu tetap bisa memakai foto dari galeri.'
       );
     }
   };
@@ -213,7 +213,7 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
               {countdown}
             </span>
             <span className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-white/90 mt-2 sm:mt-4 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-black/50">
-              Pose! Shot {currentShotIndex} of {targetCount}
+              Pose! Jepretan {currentShotIndex} dari {targetCount} ✨
             </span>
           </div>
         )}
@@ -230,7 +230,7 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
               onClick={toggleFacingMode}
               disabled={isSessionActive}
               className="p-2 sm:p-2.5 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 transition-colors active:scale-95 cursor-pointer"
-              title="Flip camera"
+              title="Ganti kamera depan/belakang"
             >
               <FlipHorizontal className="w-4 h-4" />
             </button>
@@ -238,7 +238,7 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
               onClick={() => startCamera(facingMode)}
               disabled={isSessionActive}
               className="p-2 sm:p-2.5 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 transition-colors active:scale-95 cursor-pointer"
-              title="Restart camera"
+              title="Segarkan koneksi kamera"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -274,7 +274,7 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
           <div className="space-y-0.5">
             <p className="font-semibold">{cameraError}</p>
             <p className="text-amber-800/80 dark:text-amber-300/80 text-[11px]">
-              Click "Start 4-Shot Booth" to take automated snapshots, or upload photos from gallery.
+              Klik tombol "Mulai Strip 4 Pose" untuk snapshot otomatis, atau unggah foto dari galeri HP/laptop kamu.
             </p>
           </div>
         </div>
@@ -290,10 +290,11 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
           className="w-full sm:w-auto flex-1 font-semibold text-sm sm:text-base py-3 sm:py-3.5 shadow-md active:scale-95"
         >
           <Camera className="w-5 h-5 mr-2" />
-          <span>{isSessionActive ? `Snapping (${capturedPhotos.length}/${targetCount})...` : 'Start 4-Shot Booth'}</span>
+          <span>{isSessionActive ? `Memotret (${capturedPhotos.length}/${targetCount})...` : 'Mulai Strip 4 Pose'}</span>
         </Button>
 
         <label className="w-full sm:w-auto inline-flex items-center justify-center font-medium transition-all duration-150 border border-border bg-surface hover:bg-surface-subtle text-foreground text-sm sm:text-base px-5 py-2.5 sm:py-3 rounded-xl gap-2 font-semibold cursor-pointer shadow-xs active:scale-95">
+          <Upload className="w-4 h-4 text-terracotta-500" />
           <input
             type="file"
             multiple
@@ -301,12 +302,12 @@ export const USFrameCamera: React.FC<USFrameCameraProps> = ({
             onChange={handleFileUpload}
             className="hidden"
           />
-          <span>Upload Photos</span>
+          <span>Unggah Foto</span>
         </label>
       </div>
 
-      <p className="text-[11px] sm:text-xs text-foreground-muted text-center max-w-sm px-2">
-        Click Start to take 4 sequential photos with a 3-second countdown between each shot, just like a real photobooth.
+      <p className="text-[11px] sm:text-xs text-foreground-muted text-center max-w-sm px-2 leading-relaxed">
+        Klik Mulai untuk mengambil 4 foto berurutan dengan jeda 3 detik tiap pose, persis seperti di bilik photobooth asli.
       </p>
 
     </div>

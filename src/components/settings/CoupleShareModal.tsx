@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../layout/Modal';
 import { Button } from '../ui/Button';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, MessageCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface CoupleShareModalProps {
@@ -17,7 +17,9 @@ export const CoupleShareModal: React.FC<CoupleShareModalProps> = ({ isOpen, onCl
   const [copied, setCopied] = useState(false);
 
   const inviteCode = couple?.invite_code || '';
-  const inviteUrl = inviteCode ? `${window.location.origin}/?invite=${inviteCode}` : window.location.origin;
+  const inviteUrl = inviteCode 
+    ? `${window.location.origin}/#onboarding?tab=join&code=${inviteCode}`
+    : window.location.origin;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(inviteUrl);
@@ -33,6 +35,12 @@ export const CoupleShareModal: React.FC<CoupleShareModalProps> = ({ isOpen, onCl
     setCopied(true);
     success(`Kode "${inviteCode}" berhasil disalin!`);
     setTimeout(() => setCopied(false), 2500);
+  };
+
+  const handleShareWhatsApp = () => {
+    if (!inviteCode) return;
+    const msg = encodeURIComponent(`Halo sayang 🤍 Aku sudah buat ruang privat kita di USFrame. Buka tautan ini untuk bergabung denganku: ${inviteUrl} (atau gunakan kode: ${inviteCode}) ✨`);
+    window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank');
   };
 
   return (
@@ -61,20 +69,30 @@ export const CoupleShareModal: React.FC<CoupleShareModalProps> = ({ isOpen, onCl
         {/* Share Buttons */}
         <div className="space-y-2">
           <Button
-            onClick={handleCopyLink}
+            onClick={handleShareWhatsApp}
             variant="primary"
             size="lg"
-            className="w-full font-medium shadow-sm"
+            className="w-full font-medium shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white"
           >
-            {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+            <MessageCircle className="w-4 h-4 mr-2" />
+            <span>Bagikan ke WhatsApp</span>
+          </Button>
+
+          <Button
+            onClick={handleCopyLink}
+            variant="secondary"
+            size="md"
+            className="w-full font-medium"
+          >
+            {copied ? <Check className="w-4 h-4 mr-2 text-emerald-600" /> : <Copy className="w-4 h-4 mr-2" />}
             <span>{copied ? 'Tautan Tersalin!' : 'Salin Tautan Undangan'}</span>
           </Button>
 
           <Button
             onClick={handleCopyCode}
             variant="outline"
-            size="md"
-            className="w-full"
+            size="sm"
+            className="w-full text-xs"
           >
             <span>{inviteCode ? `Salin Kode Saja (${inviteCode})` : 'Belum Ada Kode Undangan'}</span>
           </Button>

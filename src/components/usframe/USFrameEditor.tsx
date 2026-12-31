@@ -8,6 +8,7 @@ import { renderUSFrameCanvas } from '../../lib/photobooth';
 import { Sparkles, Download, Save, RefreshCw, Type, Filter, Stamp } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { playSuccessChime } from '../../lib/utils';
+import { useToast } from '../../context/ToastContext';
 
 interface USFrameEditorProps {
   photos: USFramePhoto[];
@@ -32,6 +33,7 @@ export const USFrameEditor: React.FC<USFrameEditorProps> = ({
     layout: 'strip-4'
   });
 
+  const { success, error } = useToast();
   const [previewDataUrl, setPreviewDataUrl] = useState<string>('');
   const [isRendering, setIsRendering] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -71,6 +73,7 @@ export const USFrameEditor: React.FC<USFrameEditorProps> = ({
       spread: 60,
       origin: { y: 0.85 }
     });
+    success('Foto USFRAME berhasil diunduh! ✨');
   };
 
   const handleSave = async () => {
@@ -79,6 +82,7 @@ export const USFrameEditor: React.FC<USFrameEditorProps> = ({
     try {
       await onSaveToMemories(previewDataUrl, customization.customText);
       playSuccessChime();
+      success('Kenangan USFRAME berhasil disimpan ke album berdua! 🤍');
       confetti({
         particleCount: 50,
         spread: 70,
@@ -87,7 +91,7 @@ export const USFrameEditor: React.FC<USFrameEditorProps> = ({
     } catch (err: any) {
       console.error('Failed to save memory:', err);
       setIsSaved(false);
-      alert('Gagal menyimpan kenangan: ' + (err.message || 'Unknown error'));
+      error('Gagal menyimpan kenangan: ' + (err.message || 'Terjadi kesalahan'));
     }
   };
 

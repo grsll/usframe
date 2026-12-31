@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Input } from '../components/ui/Input';
@@ -10,13 +10,51 @@ export const AuthPage: React.FC = () => {
   const { login, register, loginDemo, setCurrentView, user, couple } = useAuth();
   const { error, success } = useToast();
 
-  const [mode, setMode] = useState<'login' | 'register'>('register');
+  const [inviteCodeFromUrl, setInviteCodeFromUrl] = useState<string>('');
+  const [mode, setMode] = useState<'login' | 'register'>(() => {
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+      const hashParams = hash.includes('?') ? new URLSearchParams(hash.split('?')[1]) : null;
+      const m = searchParams.get('mode') || hashParams?.get('mode');
+      if (m === 'login') return 'login';
+      if (m === 'register') return 'register';
+    }
+    return 'register';
+  });
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+      const hashParams = hash.includes('?') ? new URLSearchParams(hash.split('?')[1]) : null;
+      
+      const code = searchParams.get('code') || searchParams.get('invite') || hashParams?.get('code') || hashParams?.get('invite');
+      if (code) {
+        setInviteCodeFromUrl(code.trim().toUpperCase());
+      }
+
+      const m = searchParams.get('mode') || hashParams?.get('mode');
+      if (m === 'login' || m === 'register') {
+        setMode(m);
+      }
+    }
+  }, []);
+
+  const handleModeChange = (newMode: 'login' | 'register') => {
+    setMode(newMode);
+    if (typeof window !== 'undefined') {
+      const codeQuery = inviteCodeFromUrl ? `&code=${inviteCodeFromUrl}` : '';
+      window.history.replaceState(null, '', `#auth?mode=${newMode}${codeQuery}`);
+    }
+  };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -112,11 +150,21 @@ export const AuthPage: React.FC = () => {
           </p>
         </div>
 
+        {/* Invite Code Notice Banner */}
+        {inviteCodeFromUrl && (
+          <div className="p-3.5 rounded-2xl bg-terracotta-50/90 dark:bg-terracotta-950/50 border border-terracotta-300 dark:border-terracotta-700/60 text-xs text-terracotta-900 dark:text-terracotta-200 flex items-center gap-2.5">
+            <Sparkles className="w-4 h-4 text-terracotta-500 shrink-0 animate-pulse" />
+            <div className="leading-snug">
+              Pasanganmu mengundangmu dengan kode <strong className="font-mono bg-terracotta-200 dark:bg-terracotta-900 px-1.5 py-0.5 rounded text-terracotta-900 dark:text-terracotta-100">{inviteCodeFromUrl}</strong>. Silakan daftar atau masuk untuk langsung terhubung!
+            </div>
+          </div>
+        )}
+
         {/* Tab Toggle */}
         <div className="flex p-1 bg-surface-subtle border border-border rounded-2xl">
           <button
             type="button"
-            onClick={() => setMode('register')}
+            onClick={() => handleModeChange('register')}
             className={`flex-1 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer ${
               mode === 'register'
                 ? 'bg-surface text-foreground shadow-xs'
@@ -127,7 +175,7 @@ export const AuthPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setMode('login')}
+            onClick={() => handleModeChange('login')}
             className={`flex-1 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer ${
               mode === 'login'
                 ? 'bg-surface text-foreground shadow-xs'

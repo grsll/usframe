@@ -1,21 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Waiting - UsFrame</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <title>Menunggu Pasangan - USFRAME</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #FAF8F5;
+            color: #1C1917;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .loader {
+            padding: 24px;
+        }
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid #EDE8E1;
+            border-top-color: #D95D39;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body>
-    <div class="container text-center">
-        <h2>Menunggu Pasangan...</h2>
-        <p>Bagikan kode ini ke pasanganmu untuk bergabung.</p>
-        
-        <div class="code-display" id="codeDisplay">------</div>
-        
-        <button id="copyBtn" class="outline">Salin Kode</button>
-        <button id="cancelBtn" class="danger mt-4">Batalkan Ruangan</button>
+    <div class="loader">
+        <div class="spinner"></div>
+        <p style="font-size: 14px; color: #78716C;">Membuka Ruang Tunggu Pasangan USFRAME...</p>
     </div>
-    <script type="module" src="../js/ui/waiting.js"></script>
+    <script>
+        window.location.replace('../#onboarding?tab=waiting');
+    </script>
 </body>
 </html>

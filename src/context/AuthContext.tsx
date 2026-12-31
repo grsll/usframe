@@ -681,7 +681,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Profile upsert warning:', profileErr);
     }
 
-    if (data.session) {
+    if (data?.session) {
       await syncRemoteSession(remoteUserId);
     } else {
       const newUser: UserProfile = {
@@ -749,35 +749,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // 2. Insert into Supabase couples table
-      const { data, error } = await supabase
-        .from('couples')
-        .insert([{
-          invite_code: inviteCode,
-          status: 'pending',
-          member_ids: [effectiveUserId],
-          relationship_start_date: params.relationshipStartDate || new Date().toISOString().split('T')[0],
-          user_city: roomCity,
-          partner_city: roomCity
-        }])
-        .select()
-        .single();
+      let remoteSuccess = false;
+      try {
+        const { data, error } = await supabase
+          .from('couples')
+          .insert([{
+            invite_code: inviteCode,
+            status: 'pending',
+            member_ids: [effectiveUserId],
+            relationship_start_date: params.relationshipStartDate || new Date().toISOString().split('T')[0],
+            user_city: roomCity,
+            partner_city: roomCity
+          }])
+          .select()
+          .single();
 
-      if (error || !data) {
-        console.error('Supabase create room error:', error);
-        throw new Error('Gagal menyimpan ruangan ke server: ' + (error?.message || 'Pastikan izin RLS tabel couples sudah diperbarui.'));
+        if (!error && data) {
+          remoteSuccess = true;
+          try {
+            await supabase.from('profiles').update({ 
+              couple_id: data.id,
+              location_name: roomCity
+            }).eq('id', effectiveUserId);
+          } catch {}
+
+          await syncRemoteSession(effectiveUserId);
+          return storage.getCouple() || data;
+        } else if (error) {
+          console.warn('Supabase create room error, switching to persistent local room:', error.message);
+        }
+      } catch (insertErr) {
+        console.warn('Supabase create room network/exception:', insertErr);
       }
-
-      await supabase.from('profiles').update({ 
-        couple_id: data.id,
-        location_name: roomCity
-      }).eq('id', effectiveUserId);
-
-      await syncRemoteSession(effectiveUserId);
-      setCurrentView('home');
-      return storage.getCouple()!;
     }
 
-    // Demo account fallback
+    // Local persistent room fallback (when offline or database RLS needs configuration)
     const newCouple: Couple = {
       id: 'couple_' + Math.random().toString(36).substring(2, 9),
       invite_code: inviteCode,
@@ -801,7 +807,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCoupleState(newCouple);
     setPartnerState(null);
 
-    setCurrentView('home');
     return newCouple;
   };
 
@@ -864,7 +869,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .maybeSingle();
 
         if (findError) {
-          throw new Error('Gagal memeriksa kode undangan ke server: ' + findError.message);
+          console.warn('Supabase find couple warning, checking local store:', findError.message);
         }
 
         if (!targetCouple) {
@@ -885,6 +890,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUserState(updatedUser);
             setCurrentView('home');
             return updatedCouple;
+          }
+
+          if (findError) {
+            throw new Error('Gagal memeriksa kode undangan ke server: ' + findError.message);
           }
 
           throw new Error(`Ruangan dengan kode "${code}" tidak ditemukan. Pastikan kodenya benar.`);
